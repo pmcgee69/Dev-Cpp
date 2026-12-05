@@ -156,3 +156,22 @@ Seen that way:
 So the order for interfaces would be: checks on existing interfaces, then flags at the boundary,
 with the new kinds last and only behind the boundary. That's the same way DelfCpp itself
 proceeds, a unit at a time.
+
+### Today's delfc, re-checked (6 Dec 2026)
+
+The user, 6 Dec, of the demos: *"the best demo ... a best demo ... is the upgrading devcpp units"*,
+then *"Yes pls"* to checking the five units against delfc as it is now (grammar 1.4.15, the unit
+index, and Delf's queue items of 4 Dec all came after them). Predicted (Claude): every `.pas` byte
+for byte the same; the 72 tests passing on Win32 and Win64.
+
+- **The output**: `CppTokenizer` and `StatementList` the same byte for byte. `EditorList` and
+  `IntList` the same text, with LF line endings where the committed `.pas` has CRLF: their `.delf`
+  is stored LF, and delfc now writes its source's endings. Left as committed (no change of
+  content, and a whole-file diff). `Instances` gains one line, `DataStruct :=
+  Default(TCopyDataStruct);` at the start of `SendToPreviousInstance`: Delf's rule that a record
+  never holds what was in memory, now reaching this local. Redundant here, all three fields being
+  set before use; committed. The prediction wrong, harmlessly.
+- **The tests**: DelfCppTests built as `run-tests.cmd` builds its delf version, today's output first
+  on the unit path: **72 of 72 pass, Win32 and Win64**. The prediction right. (A first run in a
+  scratch folder failed 18: the tests find `golden\` two folders above the `.exe`. Claude's
+  harness, not the code: built under `delfcpp-tests\out\`, all passed.)

@@ -60,6 +60,7 @@ var
   DataStruct: TCopyDataStruct;
   Buffer: PChar;
 begin
+  DataStruct := Default(TCopyDataStruct);
   // Convert string to char array
   Buffer := StrAlloc(Length(Data) + 1);
   try

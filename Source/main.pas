@@ -3574,22 +3574,44 @@ begin
   finally
     ReleaseDC(0, ScreenDC);
   end;
-  Result := CreateWindowEx(WS_EX_TOOLWINDOW or WS_EX_TOPMOST or WS_EX_NOACTIVATE, 'STATIC', nil,
-    WS_POPUP or SS_BITMAP, R.Left, R.Top, R.Width, R.Height, 0, 0, HInstance, nil);
+  // layered, so that RemoveStyleCover can fade it out
+  Result := CreateWindowEx(WS_EX_LAYERED or WS_EX_TOOLWINDOW or WS_EX_TOPMOST or WS_EX_NOACTIVATE,
+    'STATIC', nil, WS_POPUP or SS_BITMAP, R.Left, R.Top, R.Width, R.Height, 0, 0, HInstance, nil);
   if Result = 0 then begin
     DeleteObject(Bitmap);
     Bitmap := 0;
     Exit;
   end;
+  // a layered window shows nothing until it has an alpha (or UpdateLayeredWindow)
+  SetLayeredWindowAttributes(Result, 0, 255, LWA_ALPHA);
   SendMessage(Result, STM_SETIMAGE, IMAGE_BITMAP, LPARAM(Bitmap));
   ShowWindow(Result, SW_SHOWNOACTIVATE);
   UpdateWindow(Result);
 end;
 
+// Fades the cover out over the finished window, so the old look dissolves into the new one
+// (timed by the clock, so it takes as long on any machine), then frees it and its bitmap
 procedure RemoveStyleCover(Cover: HWND; Bitmap: HBITMAP);
+const
+  FadeMs = 200;
+var
+  Start, Elapsed: Cardinal;
 begin
   if Cover <> 0 then
+  begin
+    Start := GetTickCount;
+    repeat
+      Elapsed := GetTickCount - Start;
+      if Elapsed >= FadeMs then
+        Break;
+      SetLayeredWindowAttributes(Cover, 0, 255 - (255 * Elapsed) div FadeMs, LWA_ALPHA);
+      // wait for the next composed frame; without composition (Windows 7 Basic) DwmFlush
+      // fails at once, so wait a little instead
+      if DwmFlush <> S_OK then
+        Sleep(10);
+    until False;
     DestroyWindow(Cover);
+  end;
   if Bitmap <> 0 then
     DeleteObject(Bitmap);
 end;
@@ -3603,8 +3625,8 @@ begin
   begin
     // VCL rebuilds every window for a new style, and the window showed each stage (blank, half
     // restyled, white placeholder blocks). Covered by a picture of itself until the new style is
-    // applied and painted, the window changes in one step. (Not for the classic style: that
-    // switch is quick.)
+    // applied and painted, the window changes in one step, the picture fading into the new look.
+    // (Not for the classic style: that switch is quick.)
     Cover := ShowStyleCover(Self, CoverBitmap);
     try
       LoadThemeStyle;
